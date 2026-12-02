@@ -12,6 +12,11 @@ const authMiddleware = require("./middleware/authMiddleware");
 const employeeRoutes = require("./routes/employeeRoutes");
 const productRoutes = require("./routes/productRoutes");
 const customerRoutes = require("./routes/customerRoutes");
+const supplierRoutes = require("./routes/supplierRoutes");
+const categoryRoutes = require("./routes/categoryRoutes");
+const orderRoutes = require("./routes/orderRoutes");
+const expenseRoutes = require("./routes/expenseRoutes");
+const reportRoutes = require("./routes/reportRoutes");
 const adminRoutes = require("./routes/adminRoutes");
 
 const pool = require("./config/db");
@@ -37,6 +42,11 @@ app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/employees", employeeRoutes);
 app.use("/api/v1/products", productRoutes);
 app.use("/api/v1/customers", customerRoutes);
+app.use("/api/v1/suppliers", supplierRoutes);
+app.use("/api/v1/categories", categoryRoutes);
+app.use("/api/v1/orders", orderRoutes);
+app.use("/api/v1/expenses", expenseRoutes);
+app.use("/api/v1/reports", reportRoutes);
 app.use("/api/v1/admin", adminRoutes);
 
 // Home route
@@ -158,3 +168,10 @@ const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {
     console.log(`ERP Server running on port ${PORT}`);
 });
+
+
+
+
+
+
+

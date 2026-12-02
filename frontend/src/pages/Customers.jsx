@@ -1,193 +1,274 @@
-
-import { useEffect, useState } from "react";
+﻿import { useEffect, useState } from "react";
 import api from "../services/api";
+import Sidebar from "../components/Sidebar";
+import "../components/Sidebar.css";
+import "./Customers.css";
 
-function Customers() {
-  const emptyForm = {
+const initialForm = {
     customer_name: "",
     email: "",
     phone: "",
     address: ""
-  };
+};
 
-  const [form, setForm] = useState(emptyForm);
-  const [customers, setCustomers] = useState([]);
-  const [editingId, setEditingId] = useState(null);
-  const [message, setMessage] = useState("");
+function Customers() {
+    const [customers, setCustomers] = useState([]);
+    const [message, setMessage] = useState("");
+    const [editingId, setEditingId] = useState(null);
+    const [search, setSearch] = useState("");
+    const [form, setForm] = useState(initialForm);
 
-  const fetchCustomers = async () => {
-    try {
-      const response = await api.get("/v1/customers");
-      setCustomers(response.data.customers);
-    } catch (error) {
-      setMessage(
-        error.response?.data?.message ||
-        "Could not load customers. Please log in."
-      );
-    }
-  };
+    const fetchCustomers = async () => {
+        try {
+            const response = await api.get("/v1/customers");
+            setCustomers(response.data.customers || []);
+        } catch (error) {
+            setMessage("Unable to load customers. Please login first.");
+        }
+    };
 
-  useEffect(() => {
-    fetchCustomers();
-  }, []);
+    useEffect(() => {
+        fetchCustomers();
+    }, []);
 
-  const handleChange = (e) => {
-    setForm({
-      ...form,
-      [e.target.name]: e.target.value
-    });
-  };
+    const handleChange = (e) => {
+        setForm({
+            ...form,
+            [e.target.name]: e.target.value
+        });
+    };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+    const handleEdit = (customer) => {
+        setEditingId(customer.customer_id);
 
-    try {
-      if (editingId) {
-        await api.put(`/v1/customers/${editingId}`, form);
-        setMessage("Customer updated successfully!");
-      } else {
-        await api.post("/v1/customers", form);
-        setMessage("Customer added successfully!");
-      }
+        setForm({
+            customer_name: customer.customer_name || "",
+            email: customer.email || "",
+            phone: customer.phone || "",
+            address: customer.address || ""
+        });
 
-      setForm(emptyForm);
-      setEditingId(null);
-      fetchCustomers();
-    } catch (error) {
-      setMessage(
-        error.response?.data?.message || "Operation failed."
-      );
-    }
-  };
+        setMessage("Editing customer. Update the fields below.");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+    };
 
-  const handleEdit = (customer) => {
-    setForm({
-      customer_name: customer.customer_name || "",
-      email: customer.email || "",
-      phone: customer.phone || "",
-      address: customer.address || ""
-    });
+    const handleSubmit = async (e) => {
+        e.preventDefault();
 
-    setEditingId(customer.customer_id);
-    setMessage("");
-  };
+        try {
+            if (editingId) {
+                await api.put(`/v1/customers/${editingId}`, form);
+                setMessage("Customer updated successfully!");
+            } else {
+                await api.post("/v1/customers", form);
+                setMessage("Customer added successfully!");
+            }
 
-  const handleDelete = async (id) => {
-    if (!window.confirm("Are you sure you want to delete this customer?")) {
-      return;
-    }
+            setForm(initialForm);
+            setEditingId(null);
+            fetchCustomers();
+        } catch (error) {
+            setMessage(
+                error.response?.data?.message || "Customer operation failed."
+            );
+        }
+    };
 
-    try {
-      await api.delete(`/v1/customers/${id}`);
-      setMessage("Customer deleted successfully!");
-      fetchCustomers();
-    } catch (error) {
-      setMessage(
-        error.response?.data?.message || "Could not delete customer."
-      );
-    }
-  };
+    const handleDelete = async (id) => {
+        if (!window.confirm("Are you sure you want to delete this customer?")) {
+            return;
+        }
 
-  const cancelEdit = () => {
-    setForm(emptyForm);
-    setEditingId(null);
-    setMessage("");
-  };
+        try {
+            await api.delete(`/v1/customers/${id}`);
+            setMessage("Customer deleted successfully!");
+            fetchCustomers();
+        } catch (error) {
+            setMessage(
+                error.response?.data?.message || "Unable to delete customer."
+            );
+        }
+    };
 
-  return (
-    <div style={{ padding: "30px" }}>
-      <h1>Customer Management</h1>
-      <p>Add and manage your ERP customers.</p>
+    const cancelEdit = () => {
+        setForm(initialForm);
+        setEditingId(null);
+        setMessage("");
+    };
 
-      {message && <p>{message}</p>}
+    const filteredCustomers = customers.filter((customer) =>
+        [
+            customer.customer_name,
+            customer.email,
+            customer.phone
+        ].some((value) =>
+            String(value || "").toLowerCase().includes(search.toLowerCase())
+        )
+    );
 
-      <form onSubmit={handleSubmit}>
-        <h2>{editingId ? "Edit Customer" : "Add New Customer"}</h2>
+    return (
+        <div className="customer-layout">
+            <Sidebar />
 
-        <input
-          name="customer_name"
-          placeholder="Customer Name"
-          value={form.customer_name}
-          onChange={handleChange}
-          required
-        />
+            <main className="customer-content">
+                <div className="customer-header">
+                    <div>
+                        <span className="customer-eyebrow">ERP MANAGEMENT</span>
+                        <h1>Customer Management</h1>
+                        <p>Manage your customers and their contact information.</p>
+                    </div>
 
-        <input
-          name="email"
-          type="email"
-          placeholder="Email Address"
-          value={form.email}
-          onChange={handleChange}
-        />
+                    <div className="customer-total">
+                        <span>Total Customers</span>
+                        <strong>{customers.length}</strong>
+                    </div>
+                </div>
 
-        <input
-          name="phone"
-          placeholder="Phone Number"
-          value={form.phone}
-          onChange={handleChange}
-        />
+                {message && (
+                    <div className="customer-message">{message}</div>
+                )}
 
-        <textarea
-          name="address"
-          placeholder="Customer Address"
-          value={form.address}
-          onChange={handleChange}
-        />
+                <section className="customer-form-card">
+                    <div className="customer-section-heading">
+                        <div>
+                            <h2>{editingId ? "Edit Customer" : "Add New Customer"}</h2>
+                            <p>Enter the customer details below.</p>
+                        </div>
+                    </div>
 
-        <button type="submit">
-          {editingId ? "Update Customer" : "Add Customer"}
-        </button>
+                    <form onSubmit={handleSubmit}>
+                        <div className="customer-form-grid">
+                            <div className="customer-field">
+                                <label>Customer Name *</label>
+                                <input
+                                    name="customer_name"
+                                    placeholder="Enter customer name"
+                                    value={form.customer_name}
+                                    onChange={handleChange}
+                                    required
+                                />
+                            </div>
 
-        {editingId && (
-          <button type="button" onClick={cancelEdit}>
-            Cancel Edit
-          </button>
-        )}
-      </form>
+                            <div className="customer-field">
+                                <label>Email Address</label>
+                                <input
+                                    name="email"
+                                    type="email"
+                                    placeholder="Enter email address"
+                                    value={form.email}
+                                    onChange={handleChange}
+                                />
+                            </div>
 
-      <h2>Customer List</h2>
+                            <div className="customer-field">
+                                <label>Phone Number</label>
+                                <input
+                                    name="phone"
+                                    placeholder="Enter phone number"
+                                    value={form.phone}
+                                    onChange={handleChange}
+                                />
+                            </div>
 
-      <table border="1" cellPadding="10" cellSpacing="0">
-        <thead>
-          <tr>
-            <th>ID</th>
-            <th>Name</th>
-            <th>Email</th>
-            <th>Phone</th>
-            <th>Address</th>
-            <th>Actions</th>
-          </tr>
-        </thead>
+                            <div className="customer-field customer-address-field">
+                                <label>Address</label>
+                                <input
+                                    name="address"
+                                    placeholder="Enter customer address"
+                                    value={form.address}
+                                    onChange={handleChange}
+                                />
+                            </div>
+                        </div>
 
-        <tbody>
-          {customers.map((customer) => (
-            <tr key={customer.customer_id}>
-              <td>{customer.customer_id}</td>
-              <td>{customer.customer_name}</td>
-              <td>{customer.email}</td>
-              <td>{customer.phone}</td>
-              <td>{customer.address}</td>
-              <td>
-                <button onClick={() => handleEdit(customer)}>
-                  Edit
-                </button>
+                        <div className="customer-form-actions">
+                            <button type="submit" className="customer-primary-btn">
+                                {editingId ? "Update Customer" : "Add Customer"}
+                            </button>
 
-                <button onClick={() => handleDelete(customer.customer_id)}>
-                  Delete
-                </button>
-              </td>
-            </tr>
-          ))}
+                            {editingId && (
+                                <button
+                                    type="button"
+                                    className="customer-cancel-btn"
+                                    onClick={cancelEdit}
+                                >
+                                    Cancel
+                                </button>
+                            )}
+                        </div>
+                    </form>
+                </section>
 
-          {customers.length === 0 && (
-            <tr>
-              <td colSpan="6">No customers found.</td>
-            </tr>
-          )}
-        </tbody>
-      </table>
-    </div>
-  );
+                <section className="customer-records-card">
+                    <div className="customer-records-header">
+                        <div>
+                            <h2>Customer Records</h2>
+                            <p>View and manage all registered customers.</p>
+                        </div>
+
+                        <input
+                            className="customer-search"
+                            placeholder="Search customers..."
+                            value={search}
+                            onChange={(e) => setSearch(e.target.value)}
+                        />
+                    </div>
+
+                    <div className="customer-table-wrapper">
+                        <table className="customer-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Customer Name</th>
+                                    <th>Email</th>
+                                    <th>Phone</th>
+                                    <th>Address</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+                                {filteredCustomers.map((customer) => (
+                                    <tr key={customer.customer_id}>
+                                        <td>{customer.customer_id}</td>
+                                        <td><strong>{customer.customer_name}</strong></td>
+                                        <td>{customer.email || "-"}</td>
+                                        <td>{customer.phone || "-"}</td>
+                                        <td>{customer.address || "-"}</td>
+                                        <td>
+                                            <div className="customer-actions">
+                                                <button
+                                                    className="customer-edit-btn"
+                                                    onClick={() => handleEdit(customer)}
+                                                >
+                                                    Edit
+                                                </button>
+
+                                                <button
+                                                    className="customer-delete-btn"
+                                                    onClick={() => handleDelete(customer.customer_id)}
+                                                >
+                                                    Delete
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                ))}
+
+                                {filteredCustomers.length === 0 && (
+                                    <tr>
+                                        <td colSpan="6" className="customer-empty">
+                                            No customers found.
+                                        </td>
+                                    </tr>
+                                )}
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </main>
+        </div>
+    );
 }
 
 export default Customers;
